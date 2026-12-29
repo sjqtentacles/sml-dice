@@ -90,6 +90,56 @@ struct
       (* Normal small case must remain unaffected *)
       val () = check "parse '3d6' still parses (normal case)"
                  (isSome (Dice.parse "3d6"))
+
+      val () = section "large pools (counts past 2^31)"
+      fun ev s = SOME (Dice.expectedValue (valOf (Dice.parse s))) handle _ => NONE
+      val () = check "E[4d100] = 202" (ev "4d100" = SOME (202, 1))
+      val () = check "E[12d6] = 42" (ev "12d6" = SOME (42, 1))
+      val () = check "E[15d6] = 105/2" (ev "15d6" = SOME (105, 2))
+      val () = check "E[1 - 12d6] = -41" (ev "1-12d6" = SOME (~41, 1))
+      fun total s =
+        List.foldl (fn ((_, c), acc) => acc + c) (0 : IntInf.int)
+          (Dice.distributionExact (valOf (Dice.parse s)))
+      val () = check "14d6 has 6^14 outcomes" (total "14d6" = 78364164096)
+      val () = check "distributionExact agrees with distribution on 4d6kh3"
+        (let val e = valOf (Dice.parse "4d6kh3")
+         in List.map (fn (v, c) => (v, IntInf.fromInt c)) (Dice.distribution e)
+            = Dice.distributionExact e end)
+
+      val () = section "zero dice and zero sides"
+      val () = check "parse 2d0 = NONE" (parsesToNone "2d0")
+      val () = check "parse d0 = NONE" (parsesToNone "d0")
+      val () = check "parse 2d0kh1 = NONE" (parsesToNone "2d0kh1")
+      val () = check "parse 2d6+1d0 = NONE" (parsesToNone "2d6+1d0")
+      val () = check "parse 0d6 is no dice" (Dice.parse "0d6" = SOME (Dice.Roll (0, 6)))
+      val () = check "0d6 is always 0" (Dice.distribution (Dice.Roll (0, 6)) = [(0, 1)])
+      val () = check "0d6kh1 is always 0"
+        (Dice.distribution (valOf (Dice.parse "0d6kh1")) = [(0, 1)])
+      val () = checkInt "roll 0d6 = 0" (0, #1 (Dice.roll (Dice.Roll (0, 6)) st0))
+      val () = check "2d1 still parses" (Dice.parse "2d1" = SOME (Dice.Roll (2, 1)))
+
+      val () = section "malformed hand-built expressions raise Invalid"
+      fun invalid name e =
+        let
+          fun raises f = (ignore (f ()); false) handle Dice.Invalid _ => true | _ => false
+        in
+          check (name ^ ": distribution") (raises (fn () => Dice.distribution e));
+          check (name ^ ": expectedValue") (raises (fn () => Dice.expectedValue e));
+          check (name ^ ": roll") (raises (fn () => Dice.roll e st0))
+        end
+      val d6 = Dice.Roll (1, 6)
+      val () = invalid "no sides" (Dice.Roll (2, 0))
+      val () = invalid "no sides, no dice" (Dice.Roll (0, 0))
+      val () = invalid "negative sides" (Dice.Roll (1, ~6))
+      val () = invalid "keep high over a sum" (Dice.KeepHigh (Dice.Add (d6, d6), 1))
+      val () = invalid "keep low over a constant" (Dice.KeepLow (Dice.Const 3, 1))
+      val () = invalid "negative keep high" (Dice.KeepHigh (Dice.Roll (2, 6), ~1))
+      val () = invalid "negative keep low" (Dice.KeepLow (Dice.Roll (2, 6), ~1))
+      val () = invalid "nested in a sum" (Dice.Sub (d6, Dice.Roll (1, 0)))
+      val () = check "keeping more dice than rolled is fine"
+        (Dice.distribution (Dice.KeepHigh (d6, 5)) = Dice.distribution d6)
+      (* last: without the check this one never comes back on Poly/ML *)
+      val () = invalid "negative count" (Dice.Roll (~1, 6))
     in
       Harness.run ()
     end
