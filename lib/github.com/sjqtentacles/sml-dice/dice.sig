@@ -27,10 +27,10 @@ sig
   (* ---- Exact probability distribution ---- *)
   (* Returns a sorted list of (value, count) pairs.
      'count' is the number of equally-likely outcomes giving 'value'.
-     The total count = product of all dice sides in the expression.
-     Raises Overflow if a count does not fit in int, which on MLton (32-bit)
-     happens from 14d6; `distributionExact` has no such limit. *)
-  val distribution : expr -> (int * int) list
+     The total count = product of all dice sides in the expression; counts are
+     IntInf because they pass 2^31 from 14d6. `distributionExact` is the same
+     function, kept for code that already uses that name. *)
+  val distribution : expr -> (int * IntInf.int) list
   val distributionExact : expr -> (int * IntInf.int) list
 
   (* Expected value (numerator, denominator) as an exact fraction in

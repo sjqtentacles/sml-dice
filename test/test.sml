@@ -25,18 +25,18 @@ struct
       val () = section "2d6 distribution"
       val d2d6 = Dice.distribution (valOf (Dice.parse "2d6"))
       val () = checkInt "36 total outcomes" (36,
-        List.foldl (fn ((_,c), acc) => acc + c) 0 d2d6)
+        IntInf.toInt (List.foldl (fn ((_,c), acc) => acc + c) 0 d2d6))
       (* P(sum=2) = 1/36 *)
       val cnt2 = case List.find (fn (v,_) => v = 2) d2d6 of
-                   SOME (_,c) => c | NONE => 0
+                   SOME (_,c) => IntInf.toInt c | NONE => 0
       val () = checkInt "P(2)=1" (1, cnt2)
       (* P(sum=7) = 6/36 *)
       val cnt7 = case List.find (fn (v,_) => v = 7) d2d6 of
-                   SOME (_,c) => c | NONE => 0
+                   SOME (_,c) => IntInf.toInt c | NONE => 0
       val () = checkInt "P(7)=6" (6, cnt7)
       (* P(sum=12) = 1/36 *)
       val cnt12 = case List.find (fn (v,_) => v = 12) d2d6 of
-                    SOME (_,c) => c | NONE => 0
+                    SOME (_,c) => IntInf.toInt c | NONE => 0
       val () = checkInt "P(12)=1" (1, cnt12)
 
       val () = section "3d6 expected value"
@@ -62,7 +62,7 @@ struct
       val () = section "3d6+2 distribution"
       val d3d6p2 = Dice.distribution (valOf (Dice.parse "3d6+2"))
       (* E[3d6+2] = 12.5; range [5,20]; total 216 *)
-      val total3 = List.foldl (fn ((_,c), acc) => acc + c) 0 d3d6p2
+      val total3 = IntInf.toInt (List.foldl (fn ((_,c), acc) => acc + c) 0 d3d6p2)
       val () = checkInt "total outcomes 3d6 = 216" (216, total3)
       val () = check "min value = 5" (case d3d6p2 of (v,_)::_ => v = 5 | _ => false)
       val (num2, den2) = Dice.expectedValue (valOf (Dice.parse "3d6+2"))
@@ -103,8 +103,23 @@ struct
       val () = check "14d6 has 6^14 outcomes" (total "14d6" = 78364164096)
       val () = check "distributionExact agrees with distribution on 4d6kh3"
         (let val e = valOf (Dice.parse "4d6kh3")
-         in List.map (fn (v, c) => (v, IntInf.fromInt c)) (Dice.distribution e)
-            = Dice.distributionExact e end)
+         in Dice.distribution e = Dice.distributionExact e end)
+      fun counts s =
+        SOME (Dice.distribution (valOf (Dice.parse s))) handle Overflow => NONE
+      fun count s v =
+        case counts s of
+          NONE => NONE
+        | SOME d => Option.map #2 (List.find (fn (v', _) => v' = v) d)
+      fun totalOf s =
+        Option.map (List.foldl (fn ((_, c), acc) => acc + c) 0) (counts s)
+      val () = check "distribution of 13d6 (last to fit 32 bits)"
+        (totalOf "13d6" = SOME 13060694016)
+      val () = check "distribution of 14d6 has 6^14 outcomes"
+        (totalOf "14d6" = SOME 78364164096)
+      val () = check "distribution of 6d100 has 100^6 outcomes"
+        (totalOf "6d100" = SOME 1000000000000)
+      val () = check "14d6: one way to roll 14, fourteen to roll 15"
+        (count "14d6" 14 = SOME 1 andalso count "14d6" 15 = SOME 14)
 
       val () = section "zero dice and zero sides"
       val () = check "parse 2d0 = NONE" (parsesToNone "2d0")

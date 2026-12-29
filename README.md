@@ -51,15 +51,15 @@ datatype expr = Const | Roll | Add | Sub | KeepHigh | KeepLow
 
 val parse         : string -> expr option
 exception Invalid of string                    (* meaningless hand-built expr *)
-val distribution  : expr -> (int * int) list   (* (value, count) sorted *)
-val distributionExact : expr -> (int * IntInf.int) list  (* same, counts of any size *)
+val distribution  : expr -> (int * IntInf.int) list  (* (value, count) sorted *)
+val distributionExact : expr -> (int * IntInf.int) list  (* the same function *)
 val expectedValue : expr -> int * int           (* exact fraction num/den *)
 val roll          : expr -> Prng.SplitMix64.state -> int * Prng.SplitMix64.state
 ```
 
 Supported notation: `NdM`, `d6` (= `1d6`), `+`, `-`, `NdMkh<k>` (keep highest k), `NdMkl<k>` (keep lowest k). `0dM` is no dice and always 0; `Nd0` is malformed (`NONE`).
 
-Counts grow fast: with MLton's 32-bit `int`, `distribution` raises `Overflow` from `14d6`. Use `distributionExact` there. `expectedValue` computes exactly and only needs its reduced fraction to fit.
+Counts grow fast (`14d6` already passes 2^31), so `distribution` returns them as `IntInf.int`. `expectedValue` computes exactly and only needs its reduced fraction to fit.
 
 `distribution`, `expectedValue` and `roll` raise `Invalid` on a hand-built expression with a negative count, a die without sides, or a keep over anything but a single `Roll`.
 
@@ -71,7 +71,7 @@ make test && make test-poly && make example
 
 ## Tests
 
-**67 deterministic checks**: parse round-trips, 2d6 distribution (1,6,1 counts for 2,7,12), E[3d6]=21/2, E[3d6+2]=25/2, Const distribution, seeded roll determinism, and out-of-range parse boundary cases (`>2^31-1` counts/sides return `NONE`, never raise, on both compilers), large pools (`4d100`, `14d6`), zero dice and zero sides, and `Invalid` on malformed hand-built expressions.
+**71 deterministic checks**: parse round-trips, 2d6 distribution (1,6,1 counts for 2,7,12), E[3d6]=21/2, E[3d6+2]=25/2, Const distribution, seeded roll determinism, and out-of-range parse boundary cases (`>2^31-1` counts/sides return `NONE`, never raise, on both compilers), large pools (`4d100`, `14d6`), zero dice and zero sides, and `Invalid` on malformed hand-built expressions.
 
 ## License
 
