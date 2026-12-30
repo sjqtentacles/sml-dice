@@ -1,7 +1,7 @@
 (* examples/demo.sml — sml-dice *)
 fun fmtDist dist =
   String.concatWith " " (List.map (fn (v,c) =>
-    Int.toString v ^ ":" ^ Int.toString c) dist)
+    Int.toString v ^ ":" ^ IntInf.toString c) dist)
 
 val () =
   let
@@ -10,7 +10,7 @@ val () =
     val dist = Dice.distribution e2d6
     val () = print "2d6 distribution (value:count):\n"
     val () = List.app (fn (v,c) =>
-      let val bars = String.concat (List.tabulate (c, fn _ => "*"))
+      let val bars = String.concat (List.tabulate (IntInf.toInt c, fn _ => "*"))
       in print ("  " ^ (if v < 10 then " " else "") ^ Int.toString v ^ " | " ^ bars ^ "\n")
       end) dist
 

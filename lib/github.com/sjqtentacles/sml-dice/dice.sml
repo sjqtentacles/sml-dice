@@ -198,15 +198,14 @@ struct
       Array.foldri (fn (i, c, acc) => if c > 0 then (i, IntInf.fromInt c) :: acc else acc) [] counts
     end
 
-  fun distributionExact e = (validate e; dist e)
+  fun distribution e = (validate e; dist e)
 
-  fun distribution e =
-    List.map (fn (v, c) => (v, IntInf.toInt c)) (distributionExact e)
+  val distributionExact = distribution
 
   fun gcd (a : IntInf.int) b = if b = 0 then a else gcd b (a mod b)
 
   fun expectedValue e =
-    let val d = distributionExact e
+    let val d = distribution e
         val total = List.foldl (fn ((_,c), acc) => acc + c) 0 d
         val sumNum = List.foldl (fn ((v,c), acc) => acc + IntInf.fromInt v * c) 0 d
         val g = gcd (IntInf.abs sumNum) total
